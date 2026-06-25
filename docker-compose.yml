@@ -1,0 +1,35 @@
+# =====================================================================
+# docker-compose.yml — академическая демо-БД (ИТМО 09.03.03).
+# Поднимает PostgreSQL 16 с расширением pgvector и авто-инициализирует
+# схему/данные при первом старте (файлы db/00..05 по порядку).
+# Файл db/06_demo_queries.sql НЕ монтируется — он для ручного прогона.
+# =====================================================================
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: lychmagnit_edu_db
+    environment:
+      POSTGRES_DB: lychmagnit_edu
+      POSTGRES_USER: edu
+      POSTGRES_PASSWORD: edu
+    ports:
+      - "5433:5432"
+    volumes:
+      # Монтируем строго файлы инициализации 00..05 (по алфавиту).
+      # 06_demo_queries.sql намеренно не включён в авто-инициализацию.
+      - ./db/00_extensions.sql:/docker-entrypoint-initdb.d/00_extensions.sql:ro
+      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/02_functions.sql:/docker-entrypoint-initdb.d/02_functions.sql:ro
+      - ./db/03_procedures.sql:/docker-entrypoint-initdb.d/03_procedures.sql:ro
+      - ./db/04_triggers.sql:/docker-entrypoint-initdb.d/04_triggers.sql:ro
+      - ./db/05_seed.sql:/docker-entrypoint-initdb.d/05_seed.sql:ro
+      - edu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edu -d lychmagnit_edu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  edu_pgdata:
